@@ -4,7 +4,7 @@ on:
     branches: [nightshift/tirion-build]
 permissions: {}
 concurrency:
-  group: sentinel-repair-02
+  group: sentinel-repair-03
   cancel-in-progress: true
 jobs:
   build:
@@ -12,12 +12,12 @@ jobs:
     name: Tirion ${{ matrix.unit }}
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 8
       matrix:
-        unit: [scout, state, project, tests]
+        unit: [state, project, engine, report, scout, worker, gate, tests]
     env:
       UNIT: ${{ matrix.unit }}
-    timeout-minutes: 110
+    timeout-minutes: 65
     steps:
       - name: Read the exact public source revision
         shell: bash
@@ -37,7 +37,7 @@ jobs:
       - name: Verify Tirion, inference engine and model downloads
         run: bash .github/sentinel/install.sh
       - name: Build and test with Tirion CLI
-        timeout-minutes: 90
+        timeout-minutes: 45
         run: bash .github/sentinel/implement.sh
       - name: Screen proposed public files
         id: collect

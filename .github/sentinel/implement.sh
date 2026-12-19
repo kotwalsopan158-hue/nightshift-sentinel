@@ -9,7 +9,7 @@ root="$PWD"
 project="$RUNNER_TEMP/job/nightshift-sentinel"
 export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-cache"
 LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$scratch/weights.gguf" \
-  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja \
+  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja --temp 0.25 \
   >"$scratch/llama-server.log" 2>&1 &
 pid=$!
 cleanup() {
@@ -29,14 +29,15 @@ case "$UNIT" in
 esac
 mkdir -p "$scratch/client"
 cd "$project"
-cat "$root/.github/sentinel/repair-system.md" > "$scratch/assignment.md"
-prompt="$(cat "$root/.github/sentinel/repair.md" "$root/.github/sentinel/$UNIT.md")"
+cat "$root/.github/sentinel/repair-system.md" "$root/.github/sentinel/repair.md" > "$scratch/assignment.md"
+prompt="Produce the final raw source as text from this full self-contained specification. There is no existing source tree to inspect, the filenames specify output only. All API information is below. Deliver complete files using @@ path headers. No markdown fences.
+$(cat "$root/.github/sentinel/$UNIT.md")"
 echo "Tirion starting $UNIT"
 env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
   NO_COLOR=1 TIRION_HOME="$TIRION_HOME" TIRION_OFFLINE=1 \
   NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NPM_CONFIG_OFFLINE=true NPM_CONFIG_IGNORE_SCRIPTS=true \
-  GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access manual --mode build \
-  --reasoning-effort high --max-output-tokens 14000 --deny-tool '*' --no-subagents --no-memory-auto-save --timeout 5100 --max-model-requests 2 \
+  GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access workspace --mode build \
+  --reasoning-effort low --max-output-tokens 7000 --allow-tool decl_search --no-subagents --no-memory-auto-save --timeout 2450 --max-model-requests 4 \
   --instructions-file "$scratch/assignment.md" --output-last-message "$scratch/response.txt" \
   --prompt "$prompt" >"$scratch/cli.log" 2>&1 || {
   tail -n 15 "$scratch/cli.log"
