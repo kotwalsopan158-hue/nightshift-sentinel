@@ -7,13 +7,13 @@ base_url = "http://127.0.0.1:8080/v1"
 [model_profiles.sentinel]
 provider_profile = "llamacpp"
 base_model = "gpt-oss-20b"
-reasoning_effort = "medium"
-stream_idle_timeout_ms = 480000
-max_output_tokens = 4096
+reasoning_effort = "low"
+stream_idle_timeout_ms = 1200000
+max_output_tokens = 8192
 
 [base_model_facts."gpt-oss-20b"]
 context_window = 24576
-max_output_tokens = 4096
+max_output_tokens = 8192
 
 [roles]
 build = "sentinel"

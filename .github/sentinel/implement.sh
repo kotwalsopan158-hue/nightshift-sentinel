@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+scratch="$SENTINEL_ROOT"
+export TIRION_HOME="$scratch/tirion-home" TIRION_OFFLINE=1 NO_COLOR=1
+cli="$(find "$scratch/cli" -name tirion -type f -print -quit)"
+server="$(find "$scratch/inference" -name llama-server -type f -print -quit)"
+root="$PWD"
+project="$RUNNER_TEMP/job/nightshift-sentinel"
+export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-cache"
+LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$scratch/weights.gguf" \
+  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja \
+  >"$scratch/llama-server.log" 2>&1 &
+pid=$!
+cleanup() {
+  kill "$pid" 2>/dev/null || true
+  grep -Ei 'tokens per second|eval time|cache |context limit|error' "$scratch/llama-server.log" | tail -n 14 || true
+}
+trap cleanup EXIT
+for i in {1..120}; do
+  if curl -fs http://127.0.0.1:8080/health >/dev/null; then break; fi
+  if ! kill -0 "$pid" 2>/dev/null; then tail -n 25 "$scratch/llama-server.log"; exit 1; fi
+  sleep 2
+done
+curl -fsS http://127.0.0.1:8080/health
+case "$UNIT" in
+  project|engine|state|worker|scout|report|tests) ;;
+  *) exit 2 ;;
+esac
+mkdir -p "$scratch/client"
+cd "$project"
+cat "$root/.github/sentinel/build-instructions.md" "$root/.github/sentinel/$UNIT.md" > "$scratch/assignment.md"
+echo "Tirion starting $UNIT"
+env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
+  NO_COLOR=1 TIRION_HOME="$TIRION_HOME" TIRION_OFFLINE=1 \
+  NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NPM_CONFIG_OFFLINE=true NPM_CONFIG_IGNORE_SCRIPTS=true \
+  GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access manual --mode build \
+  --deny-tool '*' --no-subagents --no-memory-auto-save --timeout 5100 --max-model-requests 2 \
+  --instructions-file "$scratch/assignment.md" --output-last-message "$scratch/response.txt" \
+  --prompt 'Approved. Proceed with Steps 2 through 5. Fix any TypeScript, test, or SonarQube issues until everything passes cleanly.' >"$scratch/cli.log" 2>&1 || {
+  tail -n 15 "$scratch/cli.log"
+  exit 1
+}
+grep '^tirion:' "$scratch/cli.log" | tail -n 5 || true
+test -s "$scratch/response.txt"
+echo "Tirion output received: $(wc -c < "$scratch/response.txt") bytes"
+python3 - "$scratch/response.txt" "$UNIT" <<'PY'
+import pathlib, re, sys
+p = pathlib.Path
+message = p(sys.argv[1]).read_text(encoding="utf8")
+unit = sys.argv[2]
+allow = {
+    "state": ["src/state.ts"], "engine": ["src/index.ts"], "scout": ["src/scout.ts"],
+    "worker": ["src/worker.ts"], "report": ["src/report.ts"],
+    "tests": ["test/unit.test.ts", "test/plug.test.ts"],
+    "project": ["package.json","tsconfig.json",".gitignore",".env.example","sonar-project.properties","README.md","scripts/check.mjs"]
+}
+fragments = re.split(r"(?m)^[ \t]*@@[ \t]+(\S+)[ \t]*$", message)
+if len(fragments)==1 and len(allow[unit])==1:
+    fragments = ["",allow[unit][0],message]
+seen = set()
+for item, content in zip(fragments[1::2],fragments[2::2]):
+    item = item.removeprefix("./")
+    if item not in allow[unit] and not (unit=="project" and re.fullmatch(r"demo-target-app/[\w-]+\.(?:m?js|ts|json|md)",item)):
+        print("Unexpected path discarded.")
+        continue
+    if item in seen: raise ValueError("Repeated filename")
+    seen.add(item)
+    f = p(item)
+    f.parent.mkdir(parents=True,exist_ok=True)
+    cleaned = content.strip()
+    if cleaned.startswith(chr(96)*3) and cleaned.endswith(chr(96)*3):
+        cleaned = cleaned.partition("\n")[-1][:-3].rstrip()
+    f.write_text("\n".join(s.rstrip() for s in cleaned.splitlines())+"\n",encoding="utf8")
+    print("Tirion wrote",item,f.stat().st_size)
+if set(allow[unit])-seen: raise ValueError("Incomplete response")
+PY
+git status --short

@@ -1,4 +1,4 @@
-name: NightShift Sentinel planning
+name: NightShift Sentinel build with Tirion
 on:
   push:
     branches: [nightshift/tirion-build]
@@ -7,9 +7,17 @@ concurrency:
   group: sentinel-plan
   cancel-in-progress: true
 jobs:
-  plan:
+  build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    name: Tirion ${{ matrix.unit }}
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        unit: [project, state, engine, scout, worker, report, tests]
+    env:
+      UNIT: ${{ matrix.unit }}
+    timeout-minutes: 110
     steps:
       - name: Read the exact public source revision
         shell: bash
@@ -19,6 +27,28 @@ jobs:
           git fetch --quiet --depth=1 https://github.com/kotwalsopan158-hue/nightshift-sentinel.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Start a private local inference server and plan in Tirion
-        shell: bash
-        run: bash .github/sentinel/plan.sh
+      - name: Select the Node runtime
+        uses: actions/setup-node@c51defed3c66206641406608e98ae1bd1e8d327f
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare the exact Omega packages and source examples
+        run: bash .github/sentinel/prepare.sh
+      - name: Verify Tirion, inference engine and model downloads
+        run: bash .github/sentinel/install.sh
+      - name: Build and test with Tirion CLI
+        timeout-minutes: 90
+        run: bash .github/sentinel/implement.sh
+      - name: Screen proposed public files
+        id: collect
+        if: always()
+        run: bash .github/sentinel/collect.sh
+      - name: Collect reviewed source candidates
+        if: always() && steps.collect.outputs.safe == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sentinel-source-${{ matrix.unit }}
+          path: ${{ runner.temp }}/result
+          include-hidden-files: true
+          retention-days: 2
+          if-no-files-found: error
