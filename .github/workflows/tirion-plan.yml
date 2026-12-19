@@ -5,7 +5,7 @@ on:
 permissions:
   actions: read
 concurrency:
-  group: sentinel-review-fix6
+  group: sentinel-review-fix7
   cancel-in-progress: true
 jobs:
   build:
@@ -16,13 +16,13 @@ jobs:
       max-parallel: 8
       matrix:
         include:
-          - unit: windows
-            earlier: state
-            source: src/windows.ts
+          - unit: worker
+            earlier: worker
+            source: src/worker.ts
             job: 50469310948
-          - unit: launcher
-            earlier: project
-            source: package.json
+          - unit: report
+            earlier: report
+            source: src/report.ts
             job: 50469310948
     env:
       UNIT: ${{ matrix.unit }}
@@ -46,6 +46,13 @@ jobs:
         run: bash .github/sentinel/prepare.sh
       - name: Verify Tirion, inference engine and model downloads
         run: bash .github/sentinel/install.sh
+      - name: Supply Tirion with the real shared source declarations
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: sentinel-source-*
+          github-token: ${{ github.token }}
+          run-id: 50469310948
+          path: ${{ runner.temp }}/reference
       - name: Read only the selected source artifact
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:

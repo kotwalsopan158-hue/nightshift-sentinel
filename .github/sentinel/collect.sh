@@ -9,6 +9,11 @@ mkdir -p "$RUNNER_TEMP/result"
 find . -type d \( -name .git -o -name node_modules -o -name .tirion -o -name runs -o -name state -o -name .github -o -name coverage -o -name dist \) -prune -o \
   -type f \( -name 'Start-Sentinel.cmd' -o -name '*.ts' -o -name '*.mts' -o -name '*.json' -o -name '*.mjs' -o -name '*.js' -o -name '*.md' -o -name '*.html' -o -name '*.css' -o -name 'LICENSE' -o -name '.gitignore' -o -name '.env.example' -o -name 'sonar-project.properties' \) -size -2M -print0 | \
   while IFS= read -r -d '' file; do
+    select_unit="$UNIT"
+    case "$select_unit:$file" in
+      worker:./src/worker.ts|report:./src/report.ts|scout:./src/scout.ts|engine:./src/index.ts|cycle:./src/cycle.ts|gate:./src/gate.ts|windows:./src/windows.ts|state:./src/state.ts|unit:./test/unit.test.ts|testplug:./test/plug.test.ts|tests:./test/*.ts|project:./package.json|project:./README.md|project:./tsconfig.json|project:./.env.example|project:./.gitignore|project:./sonar-project.properties|project:./scripts/*|project:./demo-target-app/*|launcher:./Start-Sentinel.cmd) ;;
+      *) continue ;;
+    esac
     case "$file" in *credential*|*secret.json*|*auth.json*|*token.json*|*/.env.*.json) exit 2;; esac
     if [[ "$file" == */.env.example ]] && grep -qEv '^[[:space:]]*(#.*|[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?$' "$file"; then
       echo 'Omitting non-empty environment example'; continue
