@@ -2,9 +2,10 @@ name: NightShift Sentinel verification with Tirion
 on:
   push:
     branches: [nightshift/tirion-build]
-permissions: {}
+permissions:
+  actions: read
 concurrency:
-  group: sentinel-repair-03
+  group: sentinel-review-fix4
   cancel-in-progress: true
 jobs:
   build:
@@ -14,9 +15,34 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        unit: [state, project, engine, report, scout, worker, gate, tests]
+        include:
+          - unit: unit
+            earlier: tests
+            source: test/unit.test.ts
+            job: 50469310948
+          - unit: testplug
+            earlier: tests
+            source: test/plug.test.ts
+            job: 50469310948
+          - unit: worker
+            earlier: worker
+            source: src/worker.ts
+            job: 50469310948
+          - unit: gate
+            earlier: gate
+            source: src/gate.ts
+            job: 50469310948
+          - unit: engine
+            earlier: engine
+            source: src/index.ts
+            job: 50469310948
+          - unit: cycle
+            earlier: engine
+            source: src/index.ts
+            job: 50469310948
     env:
       UNIT: ${{ matrix.unit }}
+      EARLIER: ${{ matrix.source }}
     timeout-minutes: 65
     steps:
       - name: Read the exact public source revision
@@ -36,6 +62,13 @@ jobs:
         run: bash .github/sentinel/prepare.sh
       - name: Verify Tirion, inference engine and model downloads
         run: bash .github/sentinel/install.sh
+      - name: Read only the selected source artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: sentinel-source-${{ matrix.earlier }}
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.job }}
+          path: ${{ runner.temp }}/earlier
       - name: Build and test with Tirion CLI
         timeout-minutes: 45
         run: bash .github/sentinel/implement.sh
