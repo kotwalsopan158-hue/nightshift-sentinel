@@ -7,14 +7,14 @@ git status --short --untracked-files=normal | head -n 80
 if [[ -d node_modules/@omega ]]; then echo 'Disallowed dependency scope'; exit 1; fi
 mkdir -p "$RUNNER_TEMP/result"
 find . -type d \( -name .git -o -name node_modules -o -name .tirion -o -name runs -o -name state -o -name .github -o -name coverage -o -name dist \) -prune -o \
-  -type f \( -name '*.ts' -o -name '*.mts' -o -name '*.json' -o -name '*.mjs' -o -name '*.js' -o -name '*.md' -o -name '*.html' -o -name '*.css' -o -name 'LICENSE' -o -name '.gitignore' -o -name '.env.example' -o -name 'sonar-project.properties' \) -size -2M -print0 | \
+  -type f \( -name 'Start-Sentinel.cmd' -o -name '*.ts' -o -name '*.mts' -o -name '*.json' -o -name '*.mjs' -o -name '*.js' -o -name '*.md' -o -name '*.html' -o -name '*.css' -o -name 'LICENSE' -o -name '.gitignore' -o -name '.env.example' -o -name 'sonar-project.properties' \) -size -2M -print0 | \
   while IFS= read -r -d '' file; do
     case "$file" in *credential*|*secret.json*|*auth.json*|*token.json*|*/.env.*.json) exit 2;; esac
     if [[ "$file" == */.env.example ]] && grep -qEv '^[[:space:]]*(#.*|[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?$' "$file"; then
       echo 'Omitting non-empty environment example'; continue
     fi
     case "$file" in
-      ./src/*|./tests/*|./test/*|./demo-target-app/*|./scripts/*|./package.json|./package-lock.json|./README.md|./LICENSE|./.env.example|./.gitignore|./sonar-project.properties|./tsconfig.json) ;;
+      ./Start-Sentinel.cmd|./src/*|./tests/*|./test/*|./demo-target-app/*|./scripts/*|./package.json|./package-lock.json|./README.md|./LICENSE|./.env.example|./.gitignore|./sonar-project.properties|./tsconfig.json) ;;
       *) continue;;
     esac
     if [[ "$file" =~ [^a-zA-Z0-9./_-] ]]; then exit 1; fi

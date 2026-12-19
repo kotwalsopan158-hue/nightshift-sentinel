@@ -24,7 +24,7 @@ for i in {1..120}; do
 done
 curl -fsS http://127.0.0.1:8080/health
 case "$UNIT" in
-  cycle|project|engine|state|worker|gate|scout|report|tests|cli|ui|checks|fixture|storage|watch|testplug|unit) ;;
+  windows|launcher|cycle|project|engine|state|worker|gate|scout|report|tests|cli|ui|checks|fixture|storage|watch|testplug|unit) ;;
   *) exit 2 ;;
 esac
 mkdir -p "$scratch/client"
@@ -57,12 +57,12 @@ p = pathlib.Path
 message = p(sys.argv[1]).read_text(encoding="utf8")
 unit = sys.argv[2]
 allow = {
-    "cycle": ["src/cycle.ts"], "gate": ["src/gate.ts"], "cli": ["src/cli.ts"], "ui": ["src/ui.ts"], "checks": ["src/checks.ts"],
+    "windows": ["src/windows.ts"], "launcher": ["Start-Sentinel.cmd"], "cycle": ["src/cycle.ts"], "gate": ["src/gate.ts"], "cli": ["src/cli.ts"], "ui": ["src/ui.ts"], "checks": ["src/checks.ts"],
     "watch": ["src/watch.ts"], "storage": ["src/storage.ts"], "testplug": ["test/plug.test.ts"], "unit": ["test/unit.test.ts"],
     "state": ["src/state.ts"], "engine": ["src/index.ts"], "scout": ["src/scout.ts"],
     "worker": ["src/worker.ts"], "report": ["src/report.ts"],
     "tests": ["test/unit.test.ts", "test/plug.test.ts"],
-    "project": ["package.json","tsconfig.json",".gitignore","README.md","scripts/check.mjs","demo-target-app/package.json"]
+    "project": ["package.json","tsconfig.json",".gitignore",".env.example","sonar-project.properties","README.md","scripts/check.mjs"]
 }
 fragments = re.split(r"(?m)^[ \t]*@@[ \t]+(\S+)[ \t]*$", message)
 if len(fragments)==1 and len(allow[unit])==1:
