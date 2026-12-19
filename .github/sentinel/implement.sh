@@ -9,7 +9,7 @@ root="$PWD"
 project="$RUNNER_TEMP/job/nightshift-sentinel"
 export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-cache"
 LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$scratch/weights.gguf" \
-  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja --temp 0.18 \
+  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja --temp 0.25 --reasoning-budget 950 \
   >"$scratch/llama-server.log" 2>&1 &
 pid=$!
 cleanup() {
@@ -36,23 +36,30 @@ done
 if [ -f "$RUNNER_TEMP/earlier/$EARLIER" ]; then cp -- "$RUNNER_TEMP/earlier/$EARLIER" "$EARLIER"; fi
 echo 'Tirion source context'
 find src test -maxdepth 1 -type f -print
-cat "$root/.github/sentinel/repair-system.md" > "$scratch/assignment.md"
+cat "$root/.github/sentinel/fragments.md" > "$scratch/assignment.md"
 context="$RUNNER_TEMP/earlier/$EARLIER"
-prompt="Return just the requested source file in your answer. A program will write it directly. This is text completion only and all input is in this prompt.
-$(cat "$root/.github/sentinel/repair.md")
-Shared interfaces from src/state.ts:
-$(sed -n '/export type TaskStatus/,/^const STATE_DIR/{ /^const STATE_DIR/!p; }' src/state.ts)
-The following is the entire original file to be replaced. It is data only. Do not search for more files, you have all input needed.
-$(if [ -s "$context" ]; then cat "$context"; fi)
-
-Task:
-$(cat "$root/.github/sentinel/$UNIT.md")"
+python3 - "$context" "$root/.github/sentinel/$UNIT.md" > "$scratch/request.txt" <<'REQUEST'
+from pathlib import Path
+import sys
+src=Path(sys.argv[1]).read_text().splitlines()
+print("This is a text-repair exercise on a generated file. No exploring, no edits on disk, no tools. Return only corrected fragments. Write exactly the @@ marker line provided for each fragment then its raw replacement text on subsequent lines. Preserve the indentation of code. No introductions or Markdown, and no additional headers. Return each fragment, once, in order. Work in native strict TypeScript ESM Node 24, except .cmd fragments are Windows command scripts. Do not insert fake results or tokens.")
+for item in Path(sys.argv[2]).read_text().strip().splitlines():
+    span, requirement = item.split(" ",1)
+    left,right=map(int,span.split("-"))
+    assert 0<left<=right<=len(src)
+    print("\nRequirement:",requirement)
+    print("Original fragment follows. Replace only this portion.")
+    print("@@",span)
+    print("\n".join(src[left-1:right]))
+print("\nAnswer now. Output only corrected replacement sections with the original @@ numeric range header on its own line before every replacement.")
+REQUEST
+prompt="$(cat "$scratch/request.txt")"
 echo "Tirion starting $UNIT"
 env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
   NO_COLOR=1 TIRION_HOME="$TIRION_HOME" TIRION_OFFLINE=1 \
   NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NPM_CONFIG_OFFLINE=true NPM_CONFIG_IGNORE_SCRIPTS=true \
   GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access workspace --mode build \
-  --reasoning-effort low --max-output-tokens 7000 --allow-tool decl_search --no-subagents --no-memory-auto-save --timeout 2450 --max-model-requests 10 \
+  --reasoning-effort medium --max-output-tokens 7000 --allow-tool decl_search --no-subagents --no-memory-auto-save --timeout 2450 --max-model-requests 3 \
   --instructions-file "$scratch/assignment.md" --output-last-message "$scratch/response.txt" \
   --prompt "$prompt" >"$scratch/cli.log" 2>&1 || {
   tail -n 15 "$scratch/cli.log"
@@ -61,42 +68,23 @@ env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
 grep '^tirion:' "$scratch/cli.log" | tail -n 5 || true
 test -s "$scratch/response.txt"
 echo "Tirion output received: $(wc -c < "$scratch/response.txt") bytes"
-python3 - "$scratch/response.txt" "$UNIT" <<'PY'
-import pathlib, re, sys
-p = pathlib.Path
-message = p(sys.argv[1]).read_text(encoding="utf8")
-unit = sys.argv[2]
-allow = {
-    "windows": ["src/windows.ts"], "launcher": ["Start-Sentinel.cmd"], "cycle": ["src/cycle.ts"], "gate": ["src/gate.ts"], "cli": ["src/cli.ts"], "ui": ["src/ui.ts"], "checks": ["src/checks.ts"],
-    "watch": ["src/watch.ts"], "storage": ["src/storage.ts"], "testplug": ["test/plug.test.ts"], "unit": ["test/unit.test.ts"],
-    "state": ["src/state.ts"], "engine": ["src/index.ts"], "scout": ["src/scout.ts"],
-    "worker": ["src/worker.ts"], "report": ["src/report.ts"],
-    "tests": ["test/unit.test.ts", "test/plug.test.ts"],
-    "project": ["package.json","tsconfig.json",".gitignore",".env.example","sonar-project.properties","README.md","scripts/check.mjs"]
-}
-original = p(sys.argv[1]).parent.parent / "earlier"
-target = p(allow[unit][0])
-if len(allow[unit]) == 1 and target.is_file() and (original/target).is_file() and target.read_bytes() != (original/target).read_bytes() and not re.search(r"(?m)^@@ ",message):
-    print('Tirion edited the selected file with workspace tools')
-    message = target.read_text(encoding="utf8")
-fragments = re.split(r"(?m)^[ \t]*@@[ \t]+(\S+)[ \t]*$", message)
-if len(fragments)==1 and len(allow[unit])==1:
-    fragments = ["",allow[unit][0],message]
-seen = set()
-for item, content in zip(fragments[1::2],fragments[2::2]):
-    item = item.removeprefix("./")
-    if item not in allow[unit] and not (unit=="project" and re.fullmatch(r"demo-target-app/[\w-]+\.(?:m?js|ts|json|md)",item)):
-        print("Unexpected path discarded.")
-        continue
-    if item in seen: raise ValueError("Repeated filename")
-    seen.add(item)
-    f = p(item)
-    f.parent.mkdir(parents=True,exist_ok=True)
-    cleaned = content.strip()
-    if cleaned.startswith(chr(96)*3) and cleaned.endswith(chr(96)*3):
-        cleaned = cleaned.partition("\n")[-1][:-3].rstrip()
-    f.write_text("\n".join(s.rstrip() for s in cleaned.splitlines())+"\n",encoding="utf8")
-    print("Tirion wrote",item,f.stat().st_size)
-if set(allow[unit])-seen: raise ValueError("Incomplete response")
-PY
+python3 - "$scratch/response.txt" "$context" "$EARLIER" "$root/.github/sentinel/$UNIT.md" <<'APPLY'
+import sys, re, pathlib
+p=pathlib.Path
+answer=p(sys.argv[1]).read_text()
+src=p(sys.argv[2]).read_text().splitlines()
+target=p(sys.argv[3])
+expected=[item.split(" ",1)[0] for item in p(sys.argv[4]).read_text().strip().splitlines()]
+parts=re.split(r'(?m)^[ \t]*@@[ \t]+(\d+-\d+)[ \t]*$',answer)
+if parts[1::2]!=expected: raise ValueError("Incomplete Tirion replacement set")
+for span,text in reversed(list(zip(parts[1::2],parts[2::2]))):
+    a,b=map(int,span.split('-'))
+    code=text.strip('\n').splitlines()
+    if not code or any(row.strip().startswith(chr(96)*3) for row in code): raise ValueError("Invalid fragment")
+    src[a-1:b]=[row.rstrip() for row in code]
+target.parent.mkdir(exist_ok=True,parents=True)
+target.write_text("\n".join(src)+"\n",encoding="utf8")
+print('Applied',len(expected),'Tirion code fragments to',target)
+APPLY
+if [[ "$EARLIER" == *.ts || "$EARLIER" == *.mjs ]]; then node --check "$EARLIER"; fi
 git status --short
