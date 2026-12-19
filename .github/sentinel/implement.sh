@@ -24,20 +24,21 @@ for i in {1..120}; do
 done
 curl -fsS http://127.0.0.1:8080/health
 case "$UNIT" in
-  project|engine|state|worker|scout|report|tests) ;;
+  project|engine|state|worker|gate|scout|report|tests|cli|ui|checks|fixture|storage|watch|testplug|unit) ;;
   *) exit 2 ;;
 esac
 mkdir -p "$scratch/client"
 cd "$project"
-cat "$root/.github/sentinel/build-instructions.md" "$root/.github/sentinel/$UNIT.md" > "$scratch/assignment.md"
+cat "$root/.github/sentinel/repair-system.md" > "$scratch/assignment.md"
+prompt="$(cat "$root/.github/sentinel/repair.md" "$root/.github/sentinel/$UNIT.md")"
 echo "Tirion starting $UNIT"
 env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
   NO_COLOR=1 TIRION_HOME="$TIRION_HOME" TIRION_OFFLINE=1 \
   NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NPM_CONFIG_OFFLINE=true NPM_CONFIG_IGNORE_SCRIPTS=true \
   GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access manual --mode build \
-  --deny-tool '*' --no-subagents --no-memory-auto-save --timeout 5100 --max-model-requests 2 \
+  --reasoning-effort high --max-output-tokens 14000 --deny-tool '*' --no-subagents --no-memory-auto-save --timeout 5100 --max-model-requests 2 \
   --instructions-file "$scratch/assignment.md" --output-last-message "$scratch/response.txt" \
-  --prompt 'Approved. Proceed with Steps 2 through 5. Fix any TypeScript, test, or SonarQube issues until everything passes cleanly.' >"$scratch/cli.log" 2>&1 || {
+  --prompt "$prompt" >"$scratch/cli.log" 2>&1 || {
   tail -n 15 "$scratch/cli.log"
   exit 1
 }
@@ -50,6 +51,8 @@ p = pathlib.Path
 message = p(sys.argv[1]).read_text(encoding="utf8")
 unit = sys.argv[2]
 allow = {
+    "gate": ["src/gate.ts"], "cli": ["src/cli.ts"], "ui": ["src/ui.ts"], "checks": ["src/checks.ts"],
+    "watch": ["src/watch.ts"], "storage": ["src/storage.ts"], "testplug": ["test/plug.test.ts"], "unit": ["test/unit.test.ts"],
     "state": ["src/state.ts"], "engine": ["src/index.ts"], "scout": ["src/scout.ts"],
     "worker": ["src/worker.ts"], "report": ["src/report.ts"],
     "tests": ["test/unit.test.ts", "test/plug.test.ts"],

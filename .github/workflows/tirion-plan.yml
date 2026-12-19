@@ -1,10 +1,10 @@
-name: NightShift Sentinel build with Tirion
+name: NightShift Sentinel verification with Tirion
 on:
   push:
     branches: [nightshift/tirion-build]
 permissions: {}
 concurrency:
-  group: sentinel-plan
+  group: sentinel-repair-01
   cancel-in-progress: true
 jobs:
   build:
@@ -12,9 +12,9 @@ jobs:
     name: Tirion ${{ matrix.unit }}
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 5
       matrix:
-        unit: [project, state, engine, scout, worker, report, tests]
+        unit: [engine, worker, gate, report]
     env:
       UNIT: ${{ matrix.unit }}
     timeout-minutes: 110
