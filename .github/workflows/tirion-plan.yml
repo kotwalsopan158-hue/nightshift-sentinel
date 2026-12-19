@@ -1,0 +1,24 @@
+name: NightShift Sentinel planning
+on:
+  push:
+    branches: [nightshift/tirion-build]
+permissions: {}
+concurrency:
+  group: sentinel-plan
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Read the exact public source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git fetch --quiet --depth=1 https://github.com/kotwalsopan158-hue/nightshift-sentinel.git "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Start a private local inference server and plan in Tirion
+        shell: bash
+        run: bash .github/sentinel/plan.sh
