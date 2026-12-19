@@ -62,7 +62,7 @@ allow = {
     "state": ["src/state.ts"], "engine": ["src/index.ts"], "scout": ["src/scout.ts"],
     "worker": ["src/worker.ts"], "report": ["src/report.ts"],
     "tests": ["test/unit.test.ts", "test/plug.test.ts"],
-    "project": ["package.json","tsconfig.json",".gitignore",".env.example","sonar-project.properties","README.md","scripts/check.mjs"]
+    "project": ["package.json","tsconfig.json",".gitignore","README.md","scripts/check.mjs","demo-target-app/package.json"]
 }
 fragments = re.split(r"(?m)^[ \t]*@@[ \t]+(\S+)[ \t]*$", message)
 if len(fragments)==1 and len(allow[unit])==1:

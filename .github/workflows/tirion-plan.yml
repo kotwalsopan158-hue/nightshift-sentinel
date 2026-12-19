@@ -5,7 +5,7 @@ on:
 permissions:
   actions: read
 concurrency:
-  group: sentinel-review-fix4
+  group: sentinel-review-fix5
   cancel-in-progress: true
 jobs:
   build:
@@ -16,29 +16,17 @@ jobs:
       max-parallel: 8
       matrix:
         include:
-          - unit: unit
-            earlier: tests
-            source: test/unit.test.ts
+          - unit: project
+            earlier: project
+            source: package.json
             job: 50469310948
-          - unit: testplug
-            earlier: tests
-            source: test/plug.test.ts
+          - unit: scout
+            earlier: scout
+            source: src/scout.ts
             job: 50469310948
-          - unit: worker
-            earlier: worker
-            source: src/worker.ts
-            job: 50469310948
-          - unit: gate
-            earlier: gate
-            source: src/gate.ts
-            job: 50469310948
-          - unit: engine
-            earlier: engine
-            source: src/index.ts
-            job: 50469310948
-          - unit: cycle
-            earlier: engine
-            source: src/index.ts
+          - unit: report
+            earlier: report
+            source: src/report.ts
             job: 50469310948
     env:
       UNIT: ${{ matrix.unit }}
