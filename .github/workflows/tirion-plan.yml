@@ -4,7 +4,7 @@ on:
     branches: [nightshift/tirion-build]
 permissions: {}
 concurrency:
-  group: sentinel-repair-01
+  group: sentinel-repair-02
   cancel-in-progress: true
 jobs:
   build:
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        unit: [engine, worker, gate, report]
+        unit: [scout, state, project, tests]
     env:
       UNIT: ${{ matrix.unit }}
     timeout-minutes: 110
