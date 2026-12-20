@@ -5,7 +5,7 @@ on:
 permissions:
   actions: read
 concurrency:
-  group: sentinel-review-fix21
+  group: sentinel-review-fix22
   cancel-in-progress: true
 jobs:
   build:
@@ -19,15 +19,15 @@ jobs:
           - unit: report
             earlier: report
             source: src/report.ts
-            job: 50584467345
-          - unit: project
-            earlier: project
-            source: README.md
-            job: 50585485898
+            job: 50586565914
           - unit: worker
             earlier: worker
             source: src/worker.ts
-            job: 50585485898
+            job: 50586565914
+          - unit: scout
+            earlier: scout
+            source: src/scout.ts
+            job: 50582337388
     env:
       UNIT: ${{ matrix.unit }}
       EARLIER: ${{ matrix.source }}
