@@ -1,2 +1,4 @@
-15-15 FRESH: Write only this plain Markdown sentence with ASCII hyphens: On Windows, double-click Start-Sentinel.cmd to run the demo and open the dashboard.
-32-32 FRESH: Provide a single Markdown paragraph to explain that dry-run is the default, that the agents can write local worktrees, commits and patches, and only explicit --publish enables draft PRs after tests and the Cloud gate pass. Mention --once for a single sweep and AI_TRIAGE=1 for optional ranking. No code blocks.
+3-3 FRESH: One succinct Markdown paragraph introducing NightShift Sentinel as seven Omega duties applied to a trusted Node repository for a configurable six hour shift, with triage, verified local fixes and escalation. Avoid a colon or semicolon.
+32-32 FRESH: One succinct Markdown paragraph covering these points. Dry-run can write worktrees, commits and local patches. Publishing draft PRs requires --publish, the target tests and an OK branch gate. --once performs a single pass. AI_TRIAGE=1 enables optional Tirion ranking. Use no colons or semicolons.
+54-54 FRESH: Exactly one Mermaid edge from gatekeeper backwards to fixer labeled 'Retry up to twice'.
+58-58 FRESH: One paragraph explaining two retries then human approval, demo offline fixture tasks always escalated with no gate analysis. Use no colon or semicolon.
