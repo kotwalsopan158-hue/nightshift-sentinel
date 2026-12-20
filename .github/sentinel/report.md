@@ -1,9 +1,6 @@
-3-7 FRESH: Only one statement importing types Shift and Task from './state.ts' using import type. No other code.
-39-39 Change only __dirname to process.cwd() and omit '..' in the join.
-118-118 FRESH: Write the inside of a TypeScript HTML template literal. 4 HTML paragraphs with bold labels for shift ID, tasks, gate before to after, and recovery count. Use escaped interpolation with escapeHtml of shift.shift_id, shift.before and shift.after, and numeric interpolation for shift.completed_task_ids.length and shift.crash_recovery_count. Do not open or close template literal.
-136-136 FRESH: Inside HTML template literal. Add What Went Wrong heading and a paragraph with escaped interpolation of shift.failures joined by comma or None recorded. Add Interactive timeline heading. Escape using escapeHtml. Do not open or close template literal.
-164-164 Change only __dirname to process.cwd() and omit '..' from the join.
-192-192 Only replace shift.id with shift.shift_id.
-208-208 Change only __dirname to process.cwd() and omit '..' from the join.
-231-231 Ensure runs via await fs.mkdir('runs', {recursive:true}) then define same const logs but filter to Date.parse of timestamp after or equal shift.started_at.
-236-236 Only replace shift.id with shift.shift_id.
+97-108 FRESH: Supply raw HTML for a responsive viewport meta, title NightShift Sentinel and opening style tag, followed by exactly 20 concise CSS rules. Do not close style here. Elegant deep navy developer dashboard, white typography, mint accents and small amber details. Use system sans-serif. Style body, h1 header, centered container class max-width 1240px, h2, summary class with auto-fit grid of minmax(220px,1fr), its child p metric cards with wrap, strong labels, ul flex with li badges, readable monospace table with display block overflow auto, th sticky, cells, alternating rows, row hover, filter input, focus, small mobile sizing. No external assets, no repeated rules, 420 words max.
+112-113 FRESH: Only an h1 containing NightShift Sentinel and Morning Report separated by a slash, then open a div class container and inside it open section class summary. Do not close div or section yet.
+121-121 Preserve the target line. Also include count of ready draft PRs in p via interpolation of the number of shift.tasks with a pr and verified status. Then close section only.
+136-136 Preserve failure paragraph. Append unordered list of tasks with status human, using escaped id and escaped reason for each, plus logged recovery timestamps derived from logs where message includes Detected unexpected stop. Template string context, use escapeHtml. No duplicate script.
+138-138 Keep div and input IDs. Add accessible aria-label.
+205-205 FRESH: Raw Markdown inside an existing template literal. Quality gate before and after using escapeMarkdown of shift.before and shift.after, count shift.crash_recovery_count, then What Went Wrong heading, escaped shift.failures joined with commas or None recorded, then Logs heading. Do not wrap in backticks.
