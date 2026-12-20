@@ -1,4 +1,2 @@
-3-3 FRESH: One succinct Markdown paragraph introducing NightShift Sentinel as seven Omega duties applied to a trusted Node repository for a configurable six hour shift, with triage, verified local fixes and escalation. Avoid a colon or semicolon.
-32-32 FRESH: One succinct Markdown paragraph covering these points. Dry-run can write worktrees, commits and local patches. Publishing draft PRs requires --publish, the target tests and an OK branch gate. --once performs a single pass. AI_TRIAGE=1 enables optional Tirion ranking. Use no colons or semicolons.
-54-54 FRESH: Exactly one Mermaid edge from gatekeeper backwards to fixer labeled 'Retry up to twice'.
-58-58 FRESH: One paragraph explaining two retries then human approval, demo offline fixture tasks always escalated with no gate analysis. Use no colon or semicolon.
+32-32 FRESH: Four short Markdown bullet points, one for each of --dry-run (default, isolated worktrees, local commits and verified patches), --publish (draft PRs only after tests and gate OK), --once (single sweep) and AI_TRIAGE=1 (Tirion ranking). Use correct inline code fences and full English sentences. No colons or semicolons.
+58-58 FRESH: Two short sentences with periods. Explain that after two failed retries the item goes to a human for review. Demo tasks need human review because they skip the live quality gate.
