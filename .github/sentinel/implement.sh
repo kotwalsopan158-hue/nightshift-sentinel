@@ -42,7 +42,7 @@ python3 - "$context" "$root/.github/sentinel/$UNIT.md" > "$scratch/request.txt" 
 from pathlib import Path
 import sys
 src=Path(sys.argv[1]).read_text().splitlines()
-print("This is a text-repair exercise on a generated file. No exploring, no edits on disk, no tools. Return only corrected fragments. Write exactly the @@ marker line provided for each fragment then its raw replacement text on subsequent lines. Preserve the indentation of code. No introductions or Markdown, and no additional headers. Return each fragment, once, in order. Work in native strict TypeScript ESM Node 24, except .cmd fragments are Windows command scripts. Do not insert fake results or tokens.")
+print("This is a text-repair exercise on a generated file. No exploring, no edits on disk, no tools. Return only corrected fragments. Write exactly the @@ marker line provided for each fragment then its raw replacement text on subsequent lines. Preserve the indentation of code. No introductions, no enclosing code fences and no additional headers. For README.md use Markdown including the necessary embedded fences. Return each fragment, once, in order. Work in native strict TypeScript ESM Node 24, except .cmd is Windows command script and README.md is Markdown. Do not insert fake results or tokens.")
 for item in Path(sys.argv[2]).read_text().strip().splitlines():
     span, requirement = item.split(" ",1)
     left,right=map(int,span.split("-"))
@@ -82,11 +82,13 @@ target=p(sys.argv[3])
 expected=[item.split(" ",1)[0] for item in p(sys.argv[4]).read_text().strip().splitlines()]
 parts=re.split(r'(?m)^[ \t]*@@[ \t]+(\d+-\d+)[ \t]*$',answer)
 print('Requested',expected,'received',parts[1::2])
+if not parts[1::2] and len(expected)==1: parts=['',expected[0],answer]
 if parts[1::2]!=expected: raise ValueError("Incomplete Tirion replacement set")
 for span,text in reversed(list(zip(parts[1::2],parts[2::2]))):
     a,b=map(int,span.split('-'))
     code=text.strip('\n').splitlines()
-    if not code or any(row.strip().startswith(chr(96)*3) for row in code): raise ValueError("Invalid fragment")
+    if code and code[0].strip().startswith(chr(96)*3) and code[-1].strip()==chr(96)*3: code=code[1:-1]
+    if not code or (target.suffix!='.md' and any(row.strip().startswith(chr(96)*3) for row in code)): raise ValueError("Invalid fragment")
     src[a-1:b]=[row.rstrip() for row in code]
 target.parent.mkdir(exist_ok=True,parents=True)
 target.write_text("\n".join(src)+"\n",encoding="utf8")
