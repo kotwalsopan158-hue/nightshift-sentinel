@@ -1,10 +1,6 @@
-1-6 Remove unused imports relative, log, loadShift. Add statSync from node:fs. Keep other imports including type Shift,Task and assert.
-46-49 Preserve return shape and reject null or nonzero status with status and cmd only in Error. Never include arguments or raw stderr in the error. Preserve untrimmed stdout including final newline when cmd is git and args[0] is format-patch, trim for others.
-60-60 Use redirect mode error alongside init and signal without changing the res binding.
-78-78 Here task: Task and assert from node:assert/strict are in scope. Validate task.id with only letters digits underscore hyphen, require task.branch is exactly nightshift/fix- followed by the task.id.
-103-112 Windows npm_execpath is a JS file. Use process.execPath with process.env.npm_execpath prepended to arguments whenever defined, else npm on PATH. Invoke lint then test via runCommandSync(cmd:string,args:string[],cwd:string,env:NodeJS.ProcessEnv) using variables workdir and childEnv. No shell.
-132-136 Record scan start time, keep same scanner command. Ensure reportPath exists and statSync(reportPath).mtimeMs is at least the scan start before continuing. Keep reportPath declared for use below.
-168-168 Record gateStatus then set shift.after to actual gateStatus or UNKNOWN on missing status. Both variables already declared.
-189-189 Preserve shift.after unchanged. Replace this redundant line with a short single-line comment only. The patch path has already been recorded.
-203-203 Compare same remote URL but use a fixed error string to avoid leaking credentials.
-242-242 Never overwrite actual shift.after with a URL. This line should only be a brief code comment about preserving quality gate status.
+13-21 Retain if block with opening brace. Child processes must get a minimal environment from a case-insensitive allowlist of PATH, HOME, USERPROFILE, TEMP, TMP, SystemRoot, PATHEXT, ComSpec, APPDATA, LOCALAPPDATA, LANG, CI and npm_execpath only. Do not copy unrelated environment secrets. Loop over k keys as before.
+44-44 Remove args and raw error message; include only command name in error.
+154-155 Handle CANCELED same as FAILED; report status. Preserve the original else if block structure.
+178-179 Before recording the actual analysisId, require HEAD still equals task.revision, check git status --porcelain ignoring only untracked .scannerwork files. Reject any additional tracked or untracked edits, and record analysisId. Use existing runCommandSync(cmd,args,workdir,childEnv).stdout and assert.
+211-213 Check git changed filenames from git diff-tree HEAD exactly as before but reject case-insensitive sensitive names like .env, private keys, secrets, credentials, .npmrc or auth. Do not print secrets.
+228-228 Before original prBody declaration, guard against duplicated drafts: fetchWithTimeout on prUrl filtered to state=open and head=owner:task.branch via query variables githubRepo owner, task.branch, prHeaders and MAX_SONAR_POLL_MS. Find a draft whose head.sha matches task.revision. On match set task.pr from html_url and task.status to verified then saveShift(shift) and return. Retain open JSON.stringify call for prBody.
