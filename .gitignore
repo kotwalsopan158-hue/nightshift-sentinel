@@ -1,0 +1,13 @@
+node_modules/
+state/
+runs/
+worktrees/
+tmp-*/
+.scannerwork/
+.omega/
+caches/
+coverage/
+.env
+.env.*
+!.env.example
+.marker

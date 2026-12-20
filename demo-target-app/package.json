@@ -1,0 +1,12 @@
+{
+  "name": "demo-target-app",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node test.js",
+    "lint": "node --check index.js"
+  },
+  "dependencies": {
+    "lodash": "4.17.20"
+  }
+}
