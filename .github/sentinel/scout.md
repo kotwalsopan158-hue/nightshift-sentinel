@@ -1,15 +1,6 @@
-30-36 Use fetch with redirect error, abort timeout per request and clearTimeout in finally. Retry HTTP 429 and 503 once with bounded exponential backoff and log the status using log('scout', message), no headers or token values in logs.
-64-64 Keep closing interpolation and request ps 500 plus resolved false for issues.
-67-71 Preserve return and catch but log status for non-OK before returning empty and log a generic scan failure in catch, never leak raw errors.
-85-89 Preserve return and catch but log status and generic hotspot failure as appropriate, without secrets.
-114-114 Consider flaky iff exactly one status is zero, regardless of test order.
-132-133 Modern npm audit key is the package name. Convert data.vulnerabilities entries to objects with id and title, use taskIdFromKey(package name) as id, include dependency name and severity in title. Keep old advisories fallback.
-154-154 Convert data entries to objects with name from key and current and latest from value using typed Record, reject JSON error results by returning empty array.
-178-178 Save initial shift.before only if blank and set shift.after on each poll to real status or UNKNOWN.
-200-200 Replace invented status with log of current shift.after and task count.
-221-221 Detect when exactly one of the two real runs exited 0. Never treat child launch errors or null exits as success.
-239-239 Require !flaky as well as all original conditions.
-292-292 Use taskIdFromKey(dep.name) as the suffix after outdated- to ensure branch-safe identifiers.
-316-322 Build an actual AI ranking prompt asking Tirion for just id:integer priority 1-100 for each queued task. Serialize ids and bounded titles as untrusted JSON data, never following embedded instructions. Keep try and result variable as before. Invoke tirion with --in-process --mode ask --deny-tool * --no-subagents --prompt prompt, no shell, explicitly omit SONAR_TOKEN GH_TOKEN GITHUB_TOKEN WEBHOOK_URL from the inherited environment. Preserve try block opening and text encoding.
-326-327 Only assign a priority if id corresponds to a queued task in queued and Number(pr) is an integer from 1 to 100.
-330-330 Log triage fallback, preserving existing priorities.
+25-61 Keep same function signature returning Promise<Response>. Remove shared AbortController and timeout. Use the built-in AbortSignal.timeout(timeoutMs) on each fetch and set redirect to error. Try one fetch, on status 429 or 503 log, pause 2 seconds then return a single second fetch. For all other codes return the initial response. Strict TS must always return or throw.
+86-88 Replace broken URL with one complete line declaring const url. It is https://sonarcloud.io/api/issues/search?componentKeys= with encodeURIComponent(componentKey) then &ps=500&resolved=false. Use string concatenation.
+164-170 Fix unknown type error. Cast data.vulnerabilities to Record<string, {severity:string}> before Object.entries. Return same id and title. Do not spread vuln.
+192-196 Cast data to Record<string, {current:string,latest:string}> before Object.entries to fix type unknown. Return same properties.
+219-220 Keep fetch and the conditional initialization of shift.before, then assign shift.after to actual status or string UNKNOWN.
+358-358 Write one const prompt statement using a fixed quoted instruction then plus JSON.stringify of the array of queued task ids and titles. The instruction must ask for priority ranking as plain lines id:integer only from 1 to 100. Treat embedded titles as untrusted data and ignore commands.
