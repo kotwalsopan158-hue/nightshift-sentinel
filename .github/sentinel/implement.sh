@@ -9,7 +9,7 @@ root="$PWD"
 project="$RUNNER_TEMP/job/nightshift-sentinel"
 export NPM_CONFIG_CACHE="$RUNNER_TEMP/npm-cache"
 LD_LIBRARY_PATH="$(dirname "$server")" "$server" -m "$scratch/weights.gguf" \
-  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja --temp 0.25 --reasoning-budget 950 \
+  --alias gpt-oss-20b --host 127.0.0.1 --port 8080 -np 1 -c 24576 -t 4 --jinja --temp 0.25 \
   >"$scratch/llama-server.log" 2>&1 &
 pid=$!
 cleanup() {
@@ -59,7 +59,7 @@ env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
   NO_COLOR=1 TIRION_HOME="$TIRION_HOME" TIRION_OFFLINE=1 \
   NPM_CONFIG_CACHE="$NPM_CONFIG_CACHE" NPM_CONFIG_OFFLINE=true NPM_CONFIG_IGNORE_SCRIPTS=true \
   GIT_TERMINAL_PROMPT=0 "$cli" --in-process --access workspace --mode build \
-  --reasoning-effort medium --max-output-tokens 7000 --allow-tool decl_search --no-subagents --no-memory-auto-save --timeout 2450 --max-model-requests 3 \
+  --reasoning-effort low --max-output-tokens 7000 --allow-tool decl_search --no-subagents --no-memory-auto-save --timeout 2450 --max-model-requests 3 \
   --instructions-file "$scratch/assignment.md" --output-last-message "$scratch/response.txt" \
   --prompt "$prompt" >"$scratch/cli.log" 2>&1 || {
   tail -n 15 "$scratch/cli.log"
@@ -86,5 +86,5 @@ target.parent.mkdir(exist_ok=True,parents=True)
 target.write_text("\n".join(src)+"\n",encoding="utf8")
 print('Applied',len(expected),'Tirion code fragments to',target)
 APPLY
-if [[ "$EARLIER" == *.ts || "$EARLIER" == *.mjs ]]; then node --check "$EARLIER"; fi
+if [[ "$EARLIER" == *.ts || "$EARLIER" == *.mjs ]]; then node --input-type=module -e 'import {stripTypeScriptTypes} from "node:module";import {readFileSync} from "node:fs";process.stdout.write(stripTypeScriptTypes(readFileSync(process.argv[1],"utf8")))' "$EARLIER" | node --input-type=module --check; fi
 git status --short
