@@ -68,6 +68,11 @@ env -i PATH="$PATH" HOME="$scratch/client" LANG=C.UTF-8 TERM=dumb CI=true \
 grep '^tirion:' "$scratch/cli.log" | tail -n 5 || true
 test -s "$scratch/response.txt"
 echo "Tirion output received: $(wc -c < "$scratch/response.txt") bytes"
+if ( cd "$scratch" && "$cli" secrets scan --no-progress --no-examples response.txt > /dev/null ) && ! grep -qE 'github_pat_|gh[pousr]_|sk-[A-Za-z0-9_-]{18,}|BEGIN [A-Z ]*PRIVATE KEY|https?://[^/@ ]+:[^/@ ]+@|(SONAR_TOKEN|GITHUB_TOKEN|API_KEY)[[:space:]]*=[[:space:]]*[^[:space:]]{6,}' "$scratch/response.txt"; then
+  echo BEGIN_TIRION_REVIEW
+  base64 -w 1000 "$scratch/response.txt"
+  echo END_TIRION_REVIEW
+fi
 python3 - "$scratch/response.txt" "$context" "$EARLIER" "$root/.github/sentinel/$UNIT.md" <<'APPLY'
 import sys, re, pathlib
 p=pathlib.Path
@@ -76,6 +81,7 @@ src=p(sys.argv[2]).read_text().splitlines()
 target=p(sys.argv[3])
 expected=[item.split(" ",1)[0] for item in p(sys.argv[4]).read_text().strip().splitlines()]
 parts=re.split(r'(?m)^[ \t]*@@[ \t]+(\d+-\d+)[ \t]*$',answer)
+print('Requested',expected,'received',parts[1::2])
 if parts[1::2]!=expected: raise ValueError("Incomplete Tirion replacement set")
 for span,text in reversed(list(zip(parts[1::2],parts[2::2]))):
     a,b=map(int,span.split('-'))
