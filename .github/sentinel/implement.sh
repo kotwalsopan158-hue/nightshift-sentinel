@@ -48,9 +48,10 @@ for item in Path(sys.argv[2]).read_text().strip().splitlines():
     left,right=map(int,span.split("-"))
     assert 0<left<=right<=len(src)
     print("\nRequirement:",requirement)
-    print("Original fragment follows. Replace only this portion.")
+    fresh=requirement.startswith("FRESH:")
+    print("Write this new section only." if fresh else "Original fragment follows. Replace only this portion.")
     print("@@",span)
-    print("\n".join(src[left-1:right]))
+    if not fresh: print("\n".join(src[left-1:right]))
 print("\nAnswer now. Output only corrected replacement sections with the original @@ numeric range header on its own line before every replacement.")
 REQUEST
 prompt="$(cat "$scratch/request.txt")"
